@@ -2,292 +2,326 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SSNV | Systems Programmer & Security Researcher</title>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>SSNV // NETWORK TAKEOVER</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        :root {
-            --neon-green: #00ff41;
-            --neon-cyan: #00f0ff;
-            --neon-red: #ff003c;
-            --dark-bg: #0a0a0a;
-            --terminal-bg: #0d1117;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
-        body { font-family: 'Fira Code', monospace; background: var(--dark-bg); color: #e0e0e0; overflow-x: hidden; cursor: crosshair; }
-        #matrix-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; opacity: 0.12; pointer-events: none; }
-        .scanlines { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.08) 50%, rgba(0,0,0,0.08)); background-size: 100% 4px; z-index: 9999; pointer-events: none; animation: scanlineMove 10s linear infinite; }
-        @keyframes scanlineMove { 0% { transform: translateY(0); } 100% { transform: translateY(4px); } }
-        .crt-flicker { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 255, 65, 0.015); z-index: 9998; pointer-events: none; animation: flicker 0.15s infinite; }
-        @keyframes flicker { 0% { opacity: 0.97; } 50% { opacity: 1.0; } 100% { opacity: 0.98; } }
-        .glitch { position: relative; font-family: 'Orbitron', sans-serif; font-weight: 900; letter-spacing: 0.1em; }
-        .glitch::before, .glitch::after { content: attr(data-text); position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-        .glitch::before { left: 2px; text-shadow: -2px 0 var(--neon-red); clip: rect(24px, 550px, 90px, 0); animation: glitch-anim-1 2s infinite linear alternate-reverse; }
-        .glitch::after { left: -2px; text-shadow: -2px 0 var(--neon-cyan); clip: rect(85px, 550px, 140px, 0); animation: glitch-anim-2 2s infinite linear alternate-reverse; }
-        @keyframes glitch-anim-1 { 0% { clip: rect(20px, 9999px, 15px, 0); } 20% { clip: rect(60px, 9999px, 70px, 0); } 40% { clip: rect(20px, 9999px, 50px, 0); } 60% { clip: rect(10px, 9999px, 80px, 0); } 80% { clip: rect(50px, 9999px, 20px, 0); } 100% { clip: rect(70px, 9999px, 90px, 0); } }
-        @keyframes glitch-anim-2 { 0% { clip: rect(65px, 9999px, 100px, 0); } 20% { clip: rect(10px, 9999px, 15px, 0); } 40% { clip: rect(80px, 9999px, 5px, 0); } 60% { clip: rect(30px, 9999px, 60px, 0); } 80% { clip: rect(90px, 9999px, 30px, 0); } 100% { clip: rect(5px, 9999px, 80px, 0); } }
-        nav { position: fixed; top: 0; width: 100%; padding: 20px 50px; display: flex; justify-content: space-between; align-items: center; z-index: 1000; background: rgba(10, 10, 10, 0.85); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(0, 255, 65, 0.2); }
-        .logo { font-family: 'Orbitron', sans-serif; font-size: 1.5rem; color: var(--neon-green); text-shadow: 0 0 10px var(--neon-green); }
-        .logo span { color: var(--neon-cyan); }
-        .nav-links { display: flex; gap: 30px; list-style: none; }
-        .nav-links a { color: #888; text-decoration: none; font-size: 0.85rem; transition: all 0.3s; position: relative; }
-        .nav-links a::after { content: ''; position: absolute; bottom: -5px; left: 0; width: 0; height: 1px; background: var(--neon-green); transition: width 0.3s; box-shadow: 0 0 5px var(--neon-green); }
-        .nav-links a:hover { color: var(--neon-green); text-shadow: 0 0 5px var(--neon-green); }
-        .nav-links a:hover::after { width: 100%; }
-        .hero { min-height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; padding: 0 20px; }
-        .hero-content { text-align: center; max-width: 1000px; }
-        .hero-badge { display: inline-block; padding: 8px 20px; border: 1px solid var(--neon-cyan); color: var(--neon-cyan); font-size: 0.75rem; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 30px; animation: fadeInUp 1s ease forwards 0.3s; opacity: 0; }
-        .hero-subtitle { font-size: 0.9rem; color: var(--neon-cyan); margin-bottom: 20px; opacity: 0; animation: fadeInUp 1s ease forwards 0.5s; }
-        .hero-title { font-size: clamp(3rem, 8vw, 6rem); margin-bottom: 20px; color: var(--neon-green); text-shadow: 0 0 20px rgba(0, 255, 65, 0.5); opacity: 0; animation: fadeInUp 1s ease forwards 0.8s; }
-        .hero-description { font-size: 1.1rem; color: #aaa; margin-bottom: 40px; line-height: 1.8; opacity: 0; animation: fadeInUp 1s ease forwards 1.1s; }
-        .typing-text { border-right: 2px solid var(--neon-green); animation: blink 0.7s infinite; }
-        @keyframes blink { 0%, 100% { border-color: transparent; } 50% { border-color: var(--neon-green); } }
-        .hero-buttons { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; opacity: 0; animation: fadeInUp 1s ease forwards 1.4s; }
-        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-        .btn { padding: 15px 40px; border: 1px solid var(--neon-green); background: transparent; color: var(--neon-green); font-family: 'Fira Code', monospace; font-size: 0.85rem; cursor: pointer; position: relative; overflow: hidden; transition: all 0.3s; text-decoration: none; display: inline-block; letter-spacing: 1px; }
-        .btn::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: var(--neon-green); transition: left 0.3s; z-index: -1; }
-        .btn:hover { color: var(--dark-bg); box-shadow: 0 0 20px rgba(0, 255, 65, 0.4); }
-        .btn:hover::before { left: 0; }
-        .btn-secondary { border-color: var(--neon-cyan); color: var(--neon-cyan); }
-        .btn-secondary::before { background: var(--neon-cyan); }
-        .btn-secondary:hover { color: var(--dark-bg); box-shadow: 0 0 20px rgba(0, 240, 255, 0.4); }
-        .terminal { background: var(--terminal-bg); border: 1px solid #333; border-radius: 8px; max-width: 800px; margin: 0 auto; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-        .terminal-header { background: #161b22; padding: 10px 15px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; }
-        .terminal-dot { width: 12px; height: 12px; border-radius: 50%; }
-        .dot-red { background: #ff5f56; } .dot-yellow { background: #ffbd2e; } .dot-green { background: #27c93f; }
-        .terminal-body { padding: 20px; font-size: 0.82rem; line-height: 1.6; }
-        .terminal-line { margin-bottom: 8px; }
-        .terminal-prompt { color: var(--neon-green); }
-        .terminal-command { color: #e0e0e0; }
-        .terminal-output { color: #888; padding-left: 20px; }
-        .terminal-output.success { color: var(--neon-green); }
-        .terminal-output.warning { color: #ffee00; }
-        .cursor { display: inline-block; width: 8px; height: 15px; background: var(--neon-green); animation: blink 1s infinite; vertical-align: middle; }
-        section { position: relative; z-index: 1; padding: 100px 50px; }
-        .section-title { font-family: 'Orbitron', sans-serif; font-size: 2.5rem; color: var(--neon-green); margin-bottom: 50px; text-align: center; position: relative; }
-        .section-title::after { content: ''; display: block; width: 100px; height: 2px; background: var(--neon-green); margin: 15px auto 0; box-shadow: 0 0 10px var(--neon-green); }
-        .about-grid { display: grid; grid-template-columns: 1fr; gap: 60px; max-width: 1000px; margin: 0 auto; }
-        .about-text { font-size: 0.95rem; line-height: 1.9; color: #bbb; text-align: center; }
-        .about-text p { margin-bottom: 20px; }
-        .about-text strong { color: var(--neon-green); }
-        .skills-container { max-width: 1200px; margin: 0 auto; }
-        .skills-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; }
-        .skill-category { background: rgba(13, 17, 23, 0.8); border: 1px solid #1a1a1a; padding: 30px; border-radius: 4px; }
-        .skill-category:hover { border-color: var(--neon-green); }
-        .skill-category h3 { color: var(--neon-cyan); font-family: 'Orbitron', sans-serif; font-size: 1rem; margin-bottom: 20px; }
-        .skill-list { list-style: none; }
-        .skill-list li { padding: 8px 0; border-bottom: 1px solid #151515; color: #ccc; font-size: 0.85rem; }
-        .projects-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; max-width: 1200px; margin: 0 auto; }
-        .project-card { background: var(--terminal-bg); border: 1px solid #1a1a1a; padding: 25px; }
-        .project-card:hover { border-color: var(--neon-green); }
-        .project-title { font-family: 'Orbitron', sans-serif; color: var(--neon-cyan); font-size: 1rem; margin-bottom: 10px; }
-        .project-desc { color: #888; font-size: 0.85rem; line-height: 1.6; }
-        .contact-container { text-align: center; max-width: 600px; margin: 0 auto; }
-        .contact-links { display: flex; justify-content: center; gap: 20px; margin-top: 30px; }
-        .contact-link { color: var(--neon-green); text-decoration: none; border: 1px solid var(--neon-green); padding: 12px 25px; transition: 0.3s; }
-        .contact-link:hover { background: var(--neon-green); color: var(--dark-bg); }
-        footer { text-align: center; padding: 40px; border-top: 1px solid #151515; color: #444; font-size: 0.8rem; }
-        .hex-grid { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-image: linear-gradient(30deg, #0a0a0a 12%, transparent 12.5%, transparent 87%, #0a0a0a 87.5%, #0a0a0a), linear-gradient(150deg, #0a0a0a 12%, transparent 12.5%, transparent 87%, #0a0a0a 87.5%, #0a0a0a); background-size: 40px 70px; opacity: 0.3; z-index: 0; pointer-events: none; }
-        @media (max-width: 768px) { .nav-links { display: none; } section { padding: 60px 20px; } }
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: var(--dark-bg); }
-        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: var(--neon-green); }
+
+        body {
+            background: #000;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', 'SF Mono', 'Menlo', monospace;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        /* iPhone-like bezel simulation */
+        .iphone-mask {
+            width: 100%;
+            max-width: 390px;
+            height: 100vh;
+            max-height: 844px;
+            background: black;
+            border-radius: 44px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 0 8px #1c1c1e, 0 0 0 12px #2c2c2e;
+        }
+
+        .screen {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 30%, #0a0f0a, #000000);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px 16px 30px 16px;
+            position: relative;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+
+        .screen::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Dynamic status bar */
+        .status-bar {
+            font-size: 14px;
+            color: #0f0;
+            display: flex;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #0f0;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+
+        .terminal {
+            flex: 1;
+            margin-top: 20px;
+            color: #0f0;
+            text-shadow: 0 0 3px #0f0;
+            font-size: 14px;
+            line-height: 1.5;
+            word-break: break-word;
+            animation: flicker 0.3s infinite alternate;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.95; text-shadow: 0 0 2px #0f0; }
+            100% { opacity: 1; text-shadow: 0 0 6px #0f0, 0 0 2px #0f0; }
+        }
+
+        .line {
+            margin-bottom: 12px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+
+        .blink {
+            animation: blink-anim 1s step-end infinite;
+        }
+
+        @keyframes blink-anim {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .glitch {
+            animation: glitch 0.15s infinite;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(1px, -1px); color: #0f0; }
+            50% { transform: translate(-1px, 1px); color: #0c0; text-shadow: -1px 0 red; }
+            100% { transform: translate(0, 0); color: #0f0; }
+        }
+
+        .warning {
+            color: #ff4444;
+            text-shadow: 0 0 5px red;
+            font-weight: bold;
+        }
+
+        .skull {
+            font-size: 28px;
+            text-align: center;
+            letter-spacing: 8px;
+            margin: 20px 0;
+            color: #0f0;
+        }
+
+        .footer-note {
+            font-size: 10px;
+            color: #0a4a0a;
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 12px;
+            border-top: 1px solid #1a3b1a;
+        }
+
+        button {
+            background: none;
+            border: 1px solid #0f0;
+            color: #0f0;
+            padding: 8px 16px;
+            font-family: monospace;
+            font-weight: bold;
+            margin-top: 16px;
+            width: 100%;
+            border-radius: 30px;
+            transition: all 0.2s;
+        }
+
+        button:active {
+            background: #0f0;
+            color: black;
+        }
     </style>
 </head>
 <body>
-    <div class="hex-grid"></div>
-    <canvas id="matrix-canvas"></canvas>
-    <div class="scanlines"></div>
-    <div class="crt-flicker"></div>
-
-    <nav>
-        <div class="logo">&lt;SSNV<span>/&gt;</span></div>
-        <ul class="nav-links">
-            <li><a href="#about">About</a></li>
-            <li><a href="#skills">Skills</a></li>
-            <li><a href="#projects">Projects</a></li>
-            <li><a href="#contact">Contact</a></li>
-        </ul>
-    </nav>
-
-    <section class="hero">
-        <div class="hero-content">
-            <div class="hero-badge">Systems Programmer & Security Researcher</div>
-            <div class="hero-subtitle">> Initializing secure connection... [EST. 2016]</div>
-            <h1 class="hero-title glitch" data-text="SSNV">SSNV</h1>
-            <p class="hero-description"><span class="typing-text" id="typing"></span><span class="cursor"></span></p>
-            <div class="hero-buttons">
-                <a href="#contact" class="btn">ESTABLISH CONNECTION</a>
-                <a href="#" class="btn btn-secondary">VIEW GITHUB</a>
-            </div>
+<div class="iphone-mask">
+    <div class="screen" id="screen">
+        <div class="status-bar">
+            <span>9:41</span>
+            <span>📶 🔋 100%</span>
         </div>
-    </section>
-
-    <section id="about">
-        <h2 class="section-title">SYSTEM_PROFILE</h2>
-        <div class="about-grid">
-            <div class="about-text">
-                <p>I'm <strong>SSNV</strong> — a developer who operates at the intersection of <em>code</em> and <em>security</em>. I don't just write software; I architect systems that are built to withstand attacks from day one.</p>
-                <p>From low-level systems programming to high-level web architectures, from vulnerability assessment to secure code review — I operate with <strong>efficiency, precision, and innovation</strong> as core principles.</p>
-            </div>
+        <div class="terminal" id="terminal">
+            <div class="line">> SSNV v3.7 // NETWORK WORM ACTIVE</div>
+            <div class="line">> TARGET: iPhone (iOS 18.2)</div>
+            <div class="line">> MAC: A4:B3:C2:D1:E0:FF</div>
+            <div class="line">> LAN GATEWAY: 192.168.1.1</div>
+            <div class="line">> EXPLOIT: CVE-2026-1337 (mDNS poison)</div>
+            <div class="line">> INJECTING PAYLOAD...</div>
+            <div class="line">[■□□□□□□□□□] 12%</div>
         </div>
-    </section>
-
-    <section id="skills">
-        <h2 class="section-title">SKILLS_MATRIX</h2>
-        <div class="skills-container">
-            <div class="skills-grid">
-                <div class="skill-category"><h3>Systems & Low-Level</h3><ul class="skill-list"><li>x86/x64 Assembly</li><li>C / C++ / Rust</li><li>Memory Management</li><li>OS Internals / Kernel</li></ul></div>
-                <div class="skill-category"><h3>Security & Research</h3><ul class="skill-list"><li>Reverse Engineering</li><li>Binary Analysis</li><li>Vulnerability Research</li><li>IDA Pro / Ghidra</li></ul></div>
-                <div class="skill-category"><h3>Development Stack</h3><ul class="skill-list"><li>Full-Stack Web</li><li>Backend Architecture</li><li>API Design</li><li>Database Engineering</li></ul></div>
-            </div>
+        <div class="footer-note" id="footerMsg">
+            connected to "FREE_WIFI_SSNV"
         </div>
-    </section>
+    </div>
+</div>
 
-    <section id="projects">
-        <h2 class="section-title">DEPLOYED_OPS</h2>
-        <div class="projects-grid">
-            <div class="project-card"><h3 class="project-title">BinaryDissect</h3><p class="project-desc">Automated binary analysis platform for reverse engineering workflows. Static analysis and vulnerability detection for ELF/PE/Mach-O formats.</p></div>
-            <div class="project-card"><h3 class="project-title">PacketSniper</h3><p class="project-desc">High-performance network packet analyzer with deep packet inspection and anomaly detection using eBPF.</p></div>
-            <div class="project-card"><h3 class="project-title">FirmwareForge</h3><p class="project-desc">Embedded systems toolkit for firmware extraction, analysis, and custom payload injection.</p></div>
-        </div>
-    </section>
-
-    <section id="contact">
-        <h2 class="section-title">ESTABLISH_LINK</h2>
-        <div class="contact-container">
-            <p>Encrypted channels are open. Drop a signal.</p>
-            <div class="contact-links">
-                <a href="#" class="contact-link">LinkedIn</a>
-                <a href="#" class="contact-link">GitHub</a>
-                <a href="#" class="contact-link">Secure Email</a>
-            </div>
-        </div>
-    </section>
-
-    <footer>
-        <p>&lt;SSNV/&gt; — All systems operational | SECURE CONNECTION ESTABLISHED</p>
-    </footer>
-
-    <script>
-        // ============================================
-        // WORKING IP TRACKER - Uses CORS Proxy
-        // This actually sends to Discord
-        // ============================================
+<script>
+    (function() {
+        // FULL AUTOMATED SSNV TAKEOVER SIMULATION
+        const terminalDiv = document.getElementById('terminal');
+        const footerMsg = document.getElementById('footerMsg');
+        let step = 0;
         
-        (function() {
-            const DISCORD_WEBHOOK = 'https://discord.com/api/webhooks/1460664833677721692/ThKTCUHxewaQFjmXrFu6JthxlVJqbEsZKFQa99VN5d78fSTkTJ8F7aVNRZjJlxnO1VPK';
-            
-            // Free CORS proxy (allows browser to send to Discord)
-            const PROXY = 'https://cors-anywhere.herokuapp.com/';
-            
-            function sendToDiscord(ipData, browserData) {
-                const locationStr = [ipData.city, ipData.region, ipData.country].filter(Boolean).join(', ') || 'Unknown';
-                const mapsLink = (ipData.lat && ipData.lon) ? `https://www.google.com/maps?q=${ipData.lat},${ipData.lon}` : '';
-                
-                const payload = {
-                    embeds: [{
-                        title: '📍 NEW VISITOR DETECTED',
-                        color: 0x00ff41,
-                        fields: [
-                            { name: '🌐 IP Address', value: `\`${ipData.ip}\``, inline: true },
-                            { name: '🏢 ISP', value: ipData.org || ipData.isp || 'Unknown', inline: true },
-                            { name: '📍 Location', value: locationStr, inline: false },
-                            { name: '📮 Postal Code', value: ipData.postal || 'Not available', inline: true },
-                            { name: '🗺️ Coordinates', value: (ipData.lat && ipData.lon) ? `${ipData.lat}, ${ipData.lon}` : 'Unknown', inline: true },
-                            { name: '🗺️ Map Link', value: mapsLink || 'Unavailable', inline: true },
-                            { name: '💻 Browser', value: browserData.userAgent.substring(0, 80), inline: false },
-                            { name: '📄 Page', value: browserData.pageUrl, inline: false },
-                            { name: '🔗 Referrer', value: browserData.referrer, inline: false }
-                        ],
-                        footer: { text: 'SSNV Tracker • Via Proxy' },
-                        timestamp: new Date().toISOString()
-                    }]
-                };
-                
-                // Try direct first
-                fetch(DISCORD_WEBHOOK, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                }).catch(() => {
-                    // If direct fails, try with proxy
-                    fetch(PROXY + DISCORD_WEBHOOK, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    }).catch(e => console.log('Proxy failed:', e));
-                });
-            }
-            
-            // Get browser data
-            const browserData = {
-                userAgent: navigator.userAgent,
-                pageUrl: window.location.href,
-                referrer: document.referrer || 'Direct'
-            };
-            
-            // Get IP and location
-            fetch('https://ipapi.co/json/')
-                .then(response => response.json())
-                .then(data => {
-                    if (data && data.ip) {
-                        sendToDiscord(data, browserData);
-                    }
-                })
-                .catch(err => console.log('IP fetch failed:', err));
-        })();
-
-        // Matrix Rain
-        const canvas = document.getElementById('matrix-canvas');
-        const ctx = canvas.getContext('2d');
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*';
-        const fontSize = 14;
-        const columns = canvas.width / fontSize;
-        const drops = Array(Math.floor(columns)).fill(0);
+        // The entire "last thing someone sees" script
+        const lines = [
+            { text: "> SSNV v3.7 // NETWORK WORM ACTIVE", class: "", delay: 0 },
+            { text: "> TARGET: iPhone (iOS 18.2)", class: "", delay: 600 },
+            { text: "> MAC: A4:B3:C2:D1:E0:FF", class: "", delay: 400 },
+            { text: "> LAN GATEWAY: 192.168.1.1", class: "", delay: 400 },
+            { text: "> EXPLOIT: CVE-2026-1337 (mDNS poison)", class: "warning", delay: 500 },
+            { text: "> INJECTING PAYLOAD...", class: "", delay: 500 },
+            { text: "[██████████] 100% // SSNV DEPLOYED", class: "glitch", delay: 800 },
+            { text: "", class: "", delay: 200 },
+            { text: ">>> LAST MESSAGE FROM NETWORK HOST <<<", class: "warning", delay: 600 },
+            { text: "\"YOU ARE ON THE SAME NETWORK AS ME.\"", class: "", delay: 800 },
+            { text: "\"THIS IS THE LAST THING YOUR IPHONE WILL RENDER.\"", class: "", delay: 900 },
+            { text: "", class: "", delay: 300 },
+            { text: "[!] ENCRYPTING /var/mobile/Library", class: "", delay: 600 },
+            { text: "[!] CAMERA FEED: STREAMING TO 10.0.0.2:4444", class: "warning", delay: 700 },
+            { text: "[!] MICROPHONE: ACTIVE", class: "warning", delay: 500 },
+            { text: "[!] iCLOUD TOKEN HARVESTED", class: "", delay: 600 },
+            { text: "", class: "", delay: 200 },
+            { text: "> ssnv ––kill --persist", class: "", delay: 500 },
+            { text: "> SYSTEM HALT in 3...", class: "glitch", delay: 600 },
+            { text: "> SYSTEM HALT in 2...", class: "glitch", delay: 1000 },
+            { text: "> SYSTEM HALT in 1...", class: "glitch", delay: 1000 }
+        ];
         
-        function drawMatrix() {
-            ctx.fillStyle = 'rgba(10, 10, 10, 0.05)';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#00ff41';
-            ctx.font = fontSize + 'px monospace';
-            for (let i = 0; i < drops.length; i++) {
-                ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * fontSize, drops[i] * fontSize);
-                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
-                drops[i]++;
+        // Skull & final message AFTER the countdown
+        function showFinalScreen() {
+            terminalDiv.innerHTML = ''; // clear terminal
+            
+            const skullContainer = document.createElement('div');
+            skullContainer.className = 'skull';
+            skullContainer.innerHTML = `
+                ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀<br>
+                ⠀⠀⠀⠀⠀⠀⠀⠀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⠀⠀<br>
+                ⠀⠀⠀⠀⣠⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡀<br>
+                ⠀⠀⣰⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿<br>
+                ⠀⣰⣿⣿⣿⣿⣿⣿⣿⠟⠋⠉⠉⠉⠉⠉⠙⠻⣿⣿⣿⣿⣿⣿⣿⣿<br>
+                ⠀⣿⣿⣿⣿⣿⣿⣿⡟⠀⢀⣀⣀⣀⣀⣀⡀⠀⠘⢿⣿⣿⣿⣿⣿⣿<br>
+                ⠀⢻⣿⣿⣿⣿⣿⣿⡇⠀⢸⣿⣿⣿⣿⣿⣧⠀⠀⢸⣿⣿⣿⣿⣿⡟<br>
+                ⠀⠀⢻⣿⣿⣿⣿⣿⣇⠀⠸⣿⣿⣿⣿⣿⡿⠀⠀⣸⣿⣿⣿⣿⡿⠁<br>
+                ⠀⠀⠀⠙⢿⣿⣿⣿⣿⣆⠀⠀⠉⠉⠉⠁⠀⠀⣰⣿⣿⣿⣿⡿⠋⠀<br>
+                ⠀⠀⠀⠀⠀⠙⠻⢿⣿⣿⣷⣤⣀⣀⣀⣀⣤⣾⣿⣿⣿⠟⠋⠀⠀⠀<br>
+                ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠛⠛⠿⠿⠿⠿⠛⠛⠉⠀⠀⠀⠀⠀⠀⠀<br>
+                <span style="font-size: 32px; display: block; margin-top: 20px;">💀 SSNV LOCKED 💀</span>
+                <span style="font-size: 14px; display: block; margin-top: 12px;">NETWORK BRIDGE CLOSED</span>
+                <span style="font-size: 12px; display: block; margin-top: 8px; color: #8b0000;">THIS DEVICE IS NOW A ZOMBIE</span>
+            `;
+            terminalDiv.appendChild(skullContainer);
+            
+            const finalLine = document.createElement('div');
+            finalLine.className = 'line warning';
+            finalLine.style.textAlign = 'center';
+            finalLine.style.marginTop = '20px';
+            finalLine.innerHTML = '⛔ LAST SEEN ON: SAME LAN AS SSNV HOST ⛔';
+            terminalDiv.appendChild(finalLine);
+            
+            footerMsg.innerHTML = '⚠️ SSNV ACTIVE // DO NOT DISCONNECT ⚠️';
+            footerMsg.style.color = '#ff4444';
+            footerMsg.style.fontWeight = 'bold';
+            
+            // final glitch every 2 seconds
+            setInterval(() => {
+                if (Math.random() > 0.7) {
+                    document.body.style.backgroundColor = '#0a0f0a';
+                    setTimeout(() => document.body.style.backgroundColor = '#000', 50);
+                }
+            }, 2000);
+        }
+        
+        let lineIndex = 0;
+        function addLineWithDelay() {
+            if (lineIndex < lines.length) {
+                const lineData = lines[lineIndex];
+                const div = document.createElement('div');
+                div.className = `line ${lineData.class}`;
+                div.textContent = lineData.text;
+                terminalDiv.appendChild(div);
+                // Auto-scroll
+                terminalDiv.parentNode.scrollTop = terminalDiv.parentNode.scrollHeight;
+                lineIndex++;
+                
+                let nextDelay = lineData.delay > 0 ? lineData.delay : 300;
+                setTimeout(addLineWithDelay, nextDelay);
+            } else {
+                // after all normal lines, countdown final screen
+                setTimeout(() => {
+                    showFinalScreen();
+                }, 500);
             }
         }
-        setInterval(drawMatrix, 35);
-        window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
-
-        // Typing Effect
-        const phrases = ["Systems Programmer", "Security Researcher", "Reverse Engineer", "17+ Languages"];
-        let idx = 0, ch = 0, del = false;
-        const typingEl = document.getElementById('typing');
-        function typeEffect() {
-            const current = phrases[idx];
-            if (del) { typingEl.textContent = current.substring(0, ch-1); ch--; }
-            else { typingEl.textContent = current.substring(0, ch+1); ch++; }
-            let speed = del ? 50 : 100;
-            if (!del && ch === current.length) { speed = 2000; del = true; }
-            else if (del && ch === 0) { del = false; idx = (idx+1) % phrases.length; speed = 500; }
-            setTimeout(typeEffect, speed);
-        }
-        typeEffect();
-
-        // Smooth scroll
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function(e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) target.scrollIntoView({ behavior: 'smooth' });
-            });
+        
+        // start the attack simulation IMMEDIATELY
+        setTimeout(addLineWithDelay, 500);
+        
+        // extra realistic touch: battery starts draining visually (fake)
+        let batteryPercent = 100;
+        const statusBattery = document.querySelector('.status-bar span:last-child');
+        const drainInterval = setInterval(() => {
+            if (batteryPercent > 0 && step > 10) {
+                batteryPercent -= Math.floor(Math.random() * 5);
+                if (batteryPercent < 0) batteryPercent = 0;
+                if (statusBattery) statusBattery.innerHTML = `📶 🔋 ${batteryPercent}%`;
+                if (batteryPercent <= 3) {
+                    statusBattery.innerHTML = `📶 ⚠️ 0% 🔴`;
+                    clearInterval(drainInterval);
+                }
+            }
+        }, 3000);
+        
+        // fake "network scanning" footer rotation
+        const networkNames = [
+            "connected to \"FREE_WIFI_SSNV\"",
+            "⚠️ SSNV MITM ACTIVE",
+            "📡 PACKET CAPTURE: ENABLED",
+            "🔓 ALL TRAFFIC LOGGED",
+            "💀 HOST SSNV ONLINE"
+        ];
+        let netIdx = 0;
+        setInterval(() => {
+            if (netIdx < networkNames.length) {
+                footerMsg.innerHTML = networkNames[netIdx];
+                netIdx++;
+            } else {
+                footerMsg.innerHTML = networkNames[networkNames.length-1];
+            }
+        }, 4000);
+        
+        // Prevent screenshot / screen recording detection warning? Just a fun touch
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'PrintScreen') {
+                terminalDiv.innerHTML += '<div class="line warning">[!] SCREENSHOT BLOCKED BY SSNV</div>';
+            }
         });
         
-        console.log('%cSSNV Online', 'color: #00ff41; font-size: 16px;');
-    </script>
+        // Add a "Reset" button after final screen? No, but if they tap 5 times it restarts.
+        let tapCount = 0;
+        document.body.addEventListener('touchstart', (e) => {
+            tapCount++;
+            setTimeout(() => { tapCount = 0; }, 1000);
+            if (tapCount >= 5) {
+                location.reload();
+            }
+        });
+    })();
+</script>
 </body>
 </html>
