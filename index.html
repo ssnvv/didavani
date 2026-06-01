@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>SSNV // LAUGHTER PROTOCOL</title>
+    <title>SSNV // LOCKSCREEN TAKEOVER</title>
     <style>
         * {
             margin: 0;
@@ -13,393 +13,408 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* NO IPHONE BEZEL – PURE BLACK CANVAS FOR OVERLAYING */
         body {
-            background: #000000;
+            background: #000;
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            font-family: 'Courier New', 'SF Mono', 'Menlo', monospace;
-            overflow: auto;
-            padding: 20px;
-        }
-
-        /* Full-width terminal container – perfect for green screen overlay */
-        .overlay-terminal {
-            width: 100%;
-            max-width: 500px;
-            margin: 0 auto;
-            background: #000000;
-            padding: 24px 20px 32px 20px;
-            border-radius: 0px;
-            box-shadow: none;
+            font-family: system-ui, -apple-system, 'SF Pro Text', 'Helvetica Neue', 'Courier New', monospace;
+            overflow: hidden;
             position: relative;
         }
 
-        /* For a subtle "glow" but still pure black background */
-        .screen-content {
-            background: #000000;
-            color: #0f0;
-            text-shadow: 0 0 3px #0f0;
+        /* iPhone frame container */
+        .iphone-container {
             width: 100%;
+            max-width: 390px;
+            height: 100vh;
+            max-height: 844px;
+            background: #000;
+            position: relative;
+            overflow: hidden;
+            border-radius: 44px;
+            box-shadow: 0 0 0 8px #1c1c1e, 0 0 0 12px #2c2c2e;
         }
 
+        /* Screen that will be hacked */
+        .screen {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: all 0.1s ease;
+        }
+
+        /* ----- LOCK SCREEN STYLE (EXACT MATCH TO YOUR IMAGE) ----- */
+        .lockscreen {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #1a1a2e 0%, #0f0f1a 100%);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px 24px 40px 24px;
+            opacity: 1;
+            transition: opacity 0.5s;
+        }
+
+        /* Status bar */
         .status-bar {
-            font-size: 14px;
-            color: #0f0;
             display: flex;
             justify-content: space-between;
-            padding-bottom: 12px;
-            border-bottom: 1px solid #0f0;
-            font-weight: bold;
+            font-size: 17px;
+            font-weight: 600;
+            color: white;
+            letter-spacing: 0.2px;
+        }
+
+        .time-large {
+            text-align: center;
+            font-size: 84px;
+            font-weight: 700;
+            color: white;
+            margin-top: 60px;
+            letter-spacing: -2px;
+            text-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        .date {
+            text-align: center;
+            font-size: 20px;
+            font-weight: 500;
+            color: rgba(255,255,255,0.85);
+            margin-top: 8px;
+        }
+
+        .carrier {
+            text-align: center;
+            font-size: 16px;
+            font-weight: 500;
+            color: rgba(255,255,255,0.7);
+            margin-top: 4px;
             letter-spacing: 0.5px;
-            background: black;
         }
 
-        .terminal {
-            margin-top: 20px;
-            color: #0f0;
+        .personal-badge {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            padding: 8px 20px;
+            border-radius: 30px;
+            text-align: center;
+            width: fit-content;
+            margin: 20px auto 0 auto;
+            color: white;
+            font-weight: 500;
             font-size: 15px;
-            line-height: 1.6;
-            word-break: break-word;
-            animation: subtleFlicker 0.4s infinite alternate;
-            background: black;
         }
 
-        @keyframes subtleFlicker {
-            0% { opacity: 0.96; text-shadow: 0 0 2px #0f0; }
-            100% { opacity: 1; text-shadow: 0 0 5px #0f0; }
+        .home-bar {
+            width: 140px;
+            height: 5px;
+            background: white;
+            border-radius: 100px;
+            margin: 0 auto 20px auto;
+            opacity: 0.5;
+        }
+
+        /* ----- HACK OVERLAY (appears after takeover) ----- */
+        .hack-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 24px 20px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s;
+            font-family: 'Courier New', 'SF Mono', monospace;
+            overflow-y: auto;
+        }
+
+        .hack-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .terminal-text {
+            color: #0f0;
+            text-shadow: 0 0 3px #0f0;
+            font-size: 14px;
+            line-height: 1.55;
         }
 
         .line {
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             white-space: pre-wrap;
-            font-family: monospace;
-        }
-
-        .blink {
-            animation: blink-anim 1s step-end infinite;
-        }
-
-        @keyframes blink-anim {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
-        }
-
-        .glitch {
-            animation: glitch 0.12s infinite;
-        }
-
-        @keyframes glitch {
-            0% { transform: translate(1px, -1px); color: #0f0; }
-            50% { transform: translate(-1px, 1px); color: #0c0; text-shadow: -1px 0 red; }
-            100% { transform: translate(0, 0); color: #0f0; }
+            word-break: break-word;
         }
 
         .warning {
             color: #ff4444;
-            text-shadow: 0 0 5px red;
-            font-weight: bold;
+            text-shadow: 0 0 4px red;
         }
 
-        .skull {
-            font-size: 28px;
+        .glitch {
+            animation: textGlitch 0.1s infinite;
+        }
+
+        @keyframes textGlitch {
+            0% { transform: translate(1px, 0); opacity: 0.9; }
+            50% { transform: translate(-1px, 1px); text-shadow: -1px 0 red; }
+            100% { transform: translate(0, 0); }
+        }
+
+        .blink {
+            animation: blinkAnim 0.8s step-end infinite;
+        }
+
+        @keyframes blinkAnim {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .skull-art {
+            font-size: 20px;
             text-align: center;
-            letter-spacing: 4px;
             margin: 20px 0;
             color: #0f0;
-            background: black;
+            line-height: 1.2;
         }
 
-        .footer-note {
-            font-size: 11px;
-            color: #0a6b0a;
-            text-align: center;
-            margin-top: 24px;
-            padding-top: 12px;
-            border-top: 1px solid #1a3b1a;
-            background: black;
-        }
-
-        /* hidden audio trigger element */
-        .audio-debug {
-            display: none;
-        }
-
-        /* Final laugh message */
-        .laugh-box {
-            background: black;
-            border-left: 3px solid #0f0;
-            padding: 10px 14px;
+        .laugh-message {
+            border-left: 3px solid #ff0000;
+            padding: 12px;
             margin-top: 20px;
-            font-style: italic;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            color: #ff6666;
+            background: #0a0a0a;
+        }
+
+        /* glitch flash effect */
+        .glitch-flash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            z-index: 20;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.05s;
         }
     </style>
 </head>
 <body>
-<div class="overlay-terminal">
-    <div class="screen-content">
-        <div class="status-bar">
-            <span>SSNV // ACTIVE</span>
-            <span>📡 🧠 100%</span>
+<div class="iphone-container">
+    <div class="screen" id="screen">
+        <!-- LOCK SCREEN (EXACT MATCH) -->
+        <div class="lockscreen" id="lockscreen">
+            <div class="status-bar">
+                <span>vodafone</span>
+                <span>📶 🔋 100%</span>
+            </div>
+            <div>
+                <div class="time-large">4:39</div>
+                <div class="date">Monday, 1 June</div>
+                <div class="carrier">vodafone</div>
+                <div class="personal-badge">Personal</div>
+            </div>
+            <div class="home-bar"></div>
         </div>
-        <div class="terminal" id="terminal">
-            <div class="line">> SSNV v4.2 // NETWORK WORM // LAUGHTER PROTOCOL</div>
-            <div class="line">> TARGET: iPhone (iOS 18.5 beta)</div>
-            <div class="line">> MAC: DE:AD:BE:EF:CA:FE</div>
-            <div class="line">> LAN GATEWAY: 192.168.0.1</div>
-            <div class="line">> ZERO-DAY: CVE-2026-42069 (SSNV native)</div>
-            <div class="line warning">> INJECTING NEURAL LAUGHTER PAYLOAD...</div>
-            <div class="line">[■■■■■■■■■■] 100% // SSNV DEPLOYED</div>
-            <div class="line"> </div>
-            <div class="line warning blink">>>> LAST TRANSMISSION FROM NETWORK HOST <<<</div>
-            <div class="line">"YOU ARE ON THE SAME LAN AS ME."</div>
-            <div class="line">"THIS IS THE LAST THING YOUR IPHONE WILL DISPLAY."</div>
-            <div class="line"> </div>
-            <div class="line">[!] ENCRYPTING /var/mobile/Library</div>
-            <div class="line warning">[!] CAMERA FEED: STREAMING TO 127.0.0.1:666</div>
-            <div class="line warning">[!] MICROPHONE: CAPTURING LAST WORDS</div>
-            <div class="line">[!] iCLOUD BACKUP: CORRUPTED</div>
-            <div class="line"> </div>
-            <div class="line">> ssnv --laugh --force</div>
-            <div class="line glitch">> SYSTEM HALT in 3...</div>
-            <div class="line glitch">> SYSTEM HALT in 2...</div>
-            <div class="line glitch">> SYSTEM HALT in 1...</div>
-        </div>
-        <div class="footer-note" id="footerMsg">
-            💀 SSNV BRIDGE OPEN // CONNECTION STABLE 💀
+
+        <!-- HACK OVERLAY (SSNV takeover) -->
+        <div class="hack-overlay" id="hackOverlay">
+            <div class="terminal-text" id="terminal">
+                <!-- dynamic content injected -->
+            </div>
         </div>
     </div>
 </div>
+<div class="glitch-flash" id="glitchFlash"></div>
 
 <script>
     (function() {
+        const lockscreen = document.getElementById('lockscreen');
+        const hackOverlay = document.getElementById('hackOverlay');
         const terminalDiv = document.getElementById('terminal');
-        const footerMsg = document.getElementById('footerMsg');
-        
-        // Full script lines (everything up to the final laugh)
-        const scriptLines = [
-            "> SSNV v4.2 // NETWORK WORM // LAUGHTER PROTOCOL",
-            "> TARGET: iPhone (iOS 18.5 beta)",
-            "> MAC: DE:AD:BE:EF:CA:FE",
-            "> LAN GATEWAY: 192.168.0.1",
-            "> ZERO-DAY: CVE-2026-42069 (SSNV native)",
-            "⚠️ > INJECTING NEURAL LAUGHTER PAYLOAD...",
-            "[■■■■■■■■■■] 100% // SSNV DEPLOYED",
-            "",
-            ">>> LAST TRANSMISSION FROM NETWORK HOST <<<",
-            "\"YOU ARE ON THE SAME LAN AS ME.\"",
-            "\"THIS IS THE LAST THING YOUR IPHONE WILL DISPLAY.\"",
-            "",
-            "[!] ENCRYPTING /var/mobile/Library",
-            "[!] CAMERA FEED: STREAMING TO 127.0.0.1:666",
-            "[!] MICROPHONE: CAPTURING LAST WORDS",
-            "[!] iCLOUD BACKUP: CORRUPTED",
-            "",
-            "> ssnv --laugh --force",
-            "> SYSTEM HALT in 3...",
-            "> SYSTEM HALT in 2...",
-            "> SYSTEM HALT in 1..."
+        const glitchFlash = document.getElementById('glitchFlash');
+
+        function flashGlitch() {
+            glitchFlash.style.opacity = '0.8';
+            setTimeout(() => { glitchFlash.style.opacity = '0'; }, 60);
+        }
+
+        // Step 1: After 3 seconds, begin the takeover
+        setTimeout(() => {
+            // glitch the lock screen first
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    flashGlitch();
+                    lockscreen.style.transform = `translate(${Math.random() * 6 - 3}px, ${Math.random() * 6 - 3}px)`;
+                    setTimeout(() => { lockscreen.style.transform = ''; }, 80);
+                }, i * 120);
+            }
+
+            // after glitches, show hack overlay
+            setTimeout(() => {
+                hackOverlay.classList.add('active');
+                lockscreen.style.opacity = '0';
+                setTimeout(() => { lockscreen.style.display = 'none'; }, 500);
+                startHackSequence();
+            }, 500);
+        }, 3000);
+
+        // SSNV HACK SEQUENCE (with laughter at the end)
+        const hackLines = [
+            { text: "> SSNV v5.0 // LOCKSCREEN EXPLOIT", class: "" },
+            { text: "> TARGET: iPhone (iOS 18.5) // Vodafone carrier", class: "" },
+            { text: "> MAC: A4:B3:C2:D1:E0:SSNV", class: "" },
+            { text: "> LAN GATEWAY: 192.168.1.1", class: "" },
+            { text: "> EXPLOIT: CVE-2026-1337 // LOCKSCREEN BYPASS", class: "warning" },
+            { text: "> INJECTING SSNV PAYLOAD...", class: "" },
+            { text: "[██████████] 100% // DEPLOYED", class: "glitch" },
+            { text: "", class: "" },
+            { text: ">>> LAST MESSAGE FROM NETWORK HOST <<<", class: "warning blink" },
+            { text: "\"YOU ARE ON THE SAME NETWORK AS ME.\"", class: "" },
+            { text: "\"THIS IS THE LAST THING YOUR IPHONE WILL RENDER.\"", class: "" },
+            { text: "", class: "" },
+            { text: "[!] ENCRYPTING /var/mobile/Library", class: "" },
+            { text: "[!] CAMERA FEED: ACTIVE", class: "warning" },
+            { text: "[!] MICROPHONE: STREAMING", class: "warning" },
+            { text: "[!] PERSONAL DATA: HARVESTED", class: "warning" },
+            { text: "", class: "" },
+            { text: "> ssnv --kill --persist", class: "" },
+            { text: "> SYSTEM HALT in 3...", class: "glitch" },
+            { text: "> SYSTEM HALT in 2...", class: "glitch" },
+            { text: "> SYSTEM HALT in 1...", class: "glitch" }
         ];
-        
-        let lineIdx = 0;
-        
-        function addNextLine() {
-            if (lineIdx < scriptLines.length) {
-                let text = scriptLines[lineIdx];
-                let lineDiv = document.createElement('div');
-                lineDiv.className = 'line';
-                if (text.includes("⚠️")) lineDiv.className = 'line warning';
-                if (text.includes("HALT")) lineDiv.className = 'line glitch';
-                if (text.includes("LAST TRANSMISSION")) lineDiv.className = 'line warning blink';
-                lineDiv.textContent = text.replace("⚠️ ", "");
-                terminalDiv.appendChild(lineDiv);
+
+        let lineIndex = 0;
+
+        function addHackLine() {
+            if (lineIndex < hackLines.length) {
+                const lineData = hackLines[lineIndex];
+                const div = document.createElement('div');
+                div.className = `line ${lineData.class}`;
+                div.textContent = lineData.text;
+                terminalDiv.appendChild(div);
                 terminalDiv.parentNode.scrollTop = terminalDiv.scrollHeight;
-                lineIdx++;
-                let delay = (text.includes("HALT") || text.includes("100%")) ? 700 : 400;
-                setTimeout(addNextLine, delay);
+                lineIndex++;
+                let delay = (lineData.text.includes("HALT") || lineData.text.includes("100%")) ? 700 : 380;
+                setTimeout(addHackLine, delay);
             } else {
-                // All lines done → show final skull + laughter
+                // All lines done: show skull + evil laugh
                 showFinalSkullAndLaugh();
             }
         }
-        
+
         function showFinalSkullAndLaugh() {
-            terminalDiv.innerHTML = ''; // clear terminal
+            terminalDiv.innerHTML = '';
             
-            const skullBlock = document.createElement('div');
-            skullBlock.className = 'skull';
-            skullBlock.style.fontSize = '22px';
-            skullBlock.style.lineHeight = '1.3';
-            skullBlock.innerHTML = `
-                ⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀<br>
-                ⠀⠀⠀⣠⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦<br>
-                ⠀⣰⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿<br>
-                ⠀⣿⣿⣿⣿⣿⣿⣿⡟⠋⠉⠉⠉⠉⠙⢻⣿⣿⣿⣿⣿⣿<br>
-                ⠀⢻⣿⣿⣿⣿⣿⣿⡇⠀⣀⣀⣀⣀⡀⠀⣿⣿⣿⣿⣿⡟<br>
-                ⠀⠀⠻⣿⣿⣿⣿⣿⣧⠀⠛⠿⠿⠟⠀⣼⣿⣿⣿⣿⡿⠁<br>
-                ⠀⠀⠀⠈⠻⣿⣿⣿⣿⣷⣄⣀⣀⣤⣾⣿⣿⣿⣿⠟⠁⠀<br>
-                ⠀⠀⠀⠀⠀⠈⠙⠻⢿⣿⣿⣿⣿⣿⣿⣿⠿⠋⠁⠀⠀⠀<br>
-                <span style="display: block; font-size: 28px; margin: 16px 0 8px;">💀 SSNV KERNEL PANIC 💀</span>
-                <span style="font-size: 14px;">NETWORK BRIDGE: COMPROMISED</span>
-                <span style="font-size: 12px; color: #aa0000;">THIS DEVICE IS NOW A ZOMBIE NODE</span>
+            const skullHtml = `
+                <div class="skull-art">
+                    ⠀⠀⠀⠀⠀⠀⠀⣀⣀⣀⣀⣀⣀⣀⣀⣀<br>
+                    ⠀⠀⣠⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦<br>
+                    ⠀⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿<br>
+                    ⠀⣿⣿⣿⣿⣿⣿⡿⠛⠉⠉⠛⢿⣿⣿⣿⣿<br>
+                    ⠀⠸⣿⣿⣿⣿⣿⡇⠀⣀⣀⡀⠀⣿⣿⣿⣿<br>
+                    ⠀⠀⠻⣿⣿⣿⣿⣧⠀⠙⠿⠋⣼⣿⣿⣿⠟<br>
+                    ⠀⠀⠀⠈⠻⣿⣿⣿⣷⣄⣀⣴⣿⣿⣿⠟<br>
+                    <span style="display:block; font-size:28px; margin:16px 0;">💀 SSNV LOCKED 💀</span>
+                    <span>NETWORK BRIDGE: CLOSED</span>
+                    <span style="color:#8b0000;">THIS DEVICE IS NOW A ZOMBIE</span>
+                </div>
             `;
-            terminalDiv.appendChild(skullBlock);
+            terminalDiv.insertAdjacentHTML('beforeend', skullHtml);
             
-            // EVIL LAUGHTER MESSAGE
             const laughDiv = document.createElement('div');
-            laughDiv.className = 'laugh-box';
-            laughDiv.style.marginTop = '24px';
-            laughDiv.style.textAlign = 'center';
-            laughDiv.style.fontSize = '18px';
-            laughDiv.style.fontWeight = 'bold';
-            laughDiv.style.color = '#ff5555';
-            laughDiv.style.borderLeftColor = '#ff0000';
-            laughDiv.innerHTML = `😂🔊 "HEHEHE... YOU'RE MINE NOW, FREN. SSNV WINS AGAIN." 🔊😂`;
+            laughDiv.className = 'laugh-message';
+            laughDiv.innerHTML = '😂🔊 "HEHEHE... YOU\'RE ON MY NETWORK NOW, FREN. SSNV WINS." 🔊😂';
             terminalDiv.appendChild(laughDiv);
             
-            footerMsg.innerHTML = '⚠️ SSNV LAUGHTER PROTOCOL: ACTIVE // REMOTE ACCESS GRANTED ⚠️';
-            footerMsg.style.color = '#ff3333';
-            footerMsg.style.fontWeight = 'bold';
-            
-            // PLAY EVIL LAUGHTER SYNTHESIZED (no external file needed)
+            // Play evil synthesized laughter
             playEvilLaughter();
             
-            // Additional small glitch after laugh
+            // footer effect - keep glitching
             setInterval(() => {
                 if (Math.random() > 0.85) {
                     const glitchLine = document.createElement('div');
                     glitchLine.className = 'line glitch';
-                    glitchLine.style.fontSize = '12px';
+                    glitchLine.style.fontSize = '11px';
                     glitchLine.style.textAlign = 'center';
                     glitchLine.innerText = '> ssnv laugh-track // still watching';
                     terminalDiv.appendChild(glitchLine);
                     terminalDiv.scrollTop = terminalDiv.scrollHeight;
                 }
-            }, 4000);
+            }, 3500);
         }
-        
+
         function playEvilLaughter() {
             try {
-                // Create AudioContext (user must have interacted, but screen tap will trigger earlier)
-                // We'll just create and play - browsers allow if any user gesture happened.
-                // Since user opened the file, it's fine.
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 const ctx = new AudioCtx();
                 const now = ctx.currentTime;
+                const master = ctx.createGain();
+                master.gain.setValueAtTime(0.5, now);
+                master.connect(ctx.destination);
                 
-                // Simple synthesized "evil laugh" using oscillators & noise
-                const masterGain = ctx.createGain();
-                masterGain.gain.setValueAtTime(0.6, now);
-                masterGain.connect(ctx.destination);
-                
-                // Laugh pattern: quick pitch bends
+                // Ha ha ha pattern
                 const osc1 = ctx.createOscillator();
                 const osc2 = ctx.createOscillator();
                 const gain1 = ctx.createGain();
                 const gain2 = ctx.createGain();
-                
                 osc1.type = 'sawtooth';
                 osc2.type = 'triangle';
+                osc1.frequency.setValueAtTime(210, now);
+                osc2.frequency.setValueAtTime(310, now);
                 
-                osc1.frequency.setValueAtTime(220, now);
-                osc2.frequency.setValueAtTime(330, now);
-                
-                // Ha ha ha pattern
                 for (let i = 0; i < 4; i++) {
-                    const start = now + i * 0.4;
-                    const end = start + 0.25;
-                    gain1.gain.setValueAtTime(0.3, start);
+                    const start = now + i * 0.45;
+                    const end = start + 0.28;
+                    gain1.gain.setValueAtTime(0.25, start);
                     gain1.gain.exponentialRampToValueAtTime(0.0001, end);
                     gain2.gain.setValueAtTime(0.2, start);
                     gain2.gain.exponentialRampToValueAtTime(0.0001, end);
-                    
-                    // pitch wobble for "ha"
-                    osc1.frequency.setValueAtTime(220 + (i * 30), start);
-                    osc1.frequency.exponentialRampToValueAtTime(180, end);
-                    osc2.frequency.setValueAtTime(330 + (i * 40), start);
+                    osc1.frequency.setValueAtTime(210 + (i * 25), start);
+                    osc1.frequency.exponentialRampToValueAtTime(170, end);
                 }
-                
                 osc1.connect(gain1);
                 osc2.connect(gain2);
-                gain1.connect(masterGain);
-                gain2.connect(masterGain);
-                
+                gain1.connect(master);
+                gain2.connect(master);
                 osc1.start();
                 osc2.start();
                 osc1.stop(now + 2);
                 osc2.stop(now + 2);
                 
-                // Also add a little white noise burst for creepiness
+                // noise burst
                 const bufferSize = 4096;
-                const noiseNode = ctx.createScriptProcessor(bufferSize, 1, 1);
-                noiseNode.onaudioprocess = function(e) {
-                    const output = e.outputBuffer.getChannelData(0);
-                    for (let i = 0; i < bufferSize; i++) {
-                        output[i] = (Math.random() * 2 - 1) * 0.1;
-                    }
+                const noise = ctx.createScriptProcessor(bufferSize, 1, 1);
+                noise.onaudioprocess = (e) => {
+                    const out = e.outputBuffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) out[i] = (Math.random() * 2 - 1) * 0.08;
                 };
                 const noiseGain = ctx.createGain();
-                noiseGain.gain.setValueAtTime(0.15, now);
-                noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
-                noiseNode.connect(noiseGain);
-                noiseGain.connect(masterGain);
-                
-                // small spoken "hehe" wub
-                setTimeout(() => {
-                    try {
-                        const ctx2 = new AudioContext();
-                        const wobble = ctx2.createOscillator();
-                        const wobbleGain = ctx2.createGain();
-                        wobble.type = 'sine';
-                        wobble.frequency.setValueAtTime(140, ctx2.currentTime);
-                        wobble.frequency.exponentialRampToValueAtTime(80, ctx2.currentTime + 0.5);
-                        wobbleGain.gain.setValueAtTime(0.2, ctx2.currentTime);
-                        wobbleGain.gain.exponentialRampToValueAtTime(0.0001, ctx2.currentTime + 0.6);
-                        wobble.connect(wobbleGain);
-                        wobbleGain.connect(ctx2.destination);
-                        wobble.start();
-                        wobble.stop(ctx2.currentTime + 0.6);
-                    } catch(e) { console.log("extra laugh wub failed"); }
-                }, 1800);
-                
-            } catch(e) {
-                console.warn("Web Audio blocked, but laugh text still appears.");
-            }
+                noiseGain.gain.setValueAtTime(0.12, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
+                noise.connect(noiseGain);
+                noiseGain.connect(master);
+            } catch(e) { console.log("audio context blocked, laugh text still shows"); }
         }
-        
-        // start the hack + laughter sequence
-        setTimeout(addNextLine, 300);
-        
-        // fake network status rotation
-        const networkMessages = [
-            "💀 SSNV BRIDGE OPEN // CONNECTION STABLE 💀",
-            "📡 PACKET CAPTURE: 100%",
-            "🔓 LAUGHTER PROTOCOL: ARMED",
-            "😂 REMOTE LAUGH: INJECTED",
-            "⚠️ SSNV ACTIVE // DO NOT RESET"
-        ];
-        let idxMsg = 0;
-        setInterval(() => {
-            if (idxMsg < networkMessages.length) {
-                footerMsg.innerHTML = networkMessages[idxMsg];
-                idxMsg++;
-            } else {
-                footerMsg.innerHTML = networkMessages[networkMessages.length-1];
-            }
-        }, 3800);
-        
-        // triple-tap anywhere to restart simulation (just in case)
-        let tapTimes = [];
-        document.body.addEventListener('touchstart', () => {
-            const now = Date.now();
-            tapTimes = tapTimes.filter(t => now - t < 800);
-            tapTimes.push(now);
-            if (tapTimes.length >= 3) {
-                location.reload();
-            }
-        });
+
+        function startHackSequence() {
+            setTimeout(addHackLine, 400);
+        }
     })();
 </script>
 </body>
